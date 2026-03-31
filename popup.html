@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Todo Focus Tracker</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>Today</h1>
+        <p class="subtitle">Plan and track your focused work.</p>
+      </div>
+      <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+        Dark
+      </button>
+    </header>
+
+    <section class="add-row" aria-label="Add task">
+      <input type="text" id="taskInput" placeholder="Add a task" autocomplete="off">
+      <button id="addTaskBtn" type="button">Add</button>
+    </section>
+
+    <section class="summary" aria-label="Summary">
+      <span>Total: <strong id="totalCount">0</strong></span>
+      <span>Completed: <strong id="completedCount">0</strong></span>
+    </section>
+
+    <section id="tasksContainer" class="tasks-container" aria-label="Tasks"></section>
+
+    <footer>
+      <button id="clearCompletedBtn" type="button">Clear Completed</button>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
