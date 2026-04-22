@@ -13,9 +13,14 @@
         <h1>Today</h1>
         <p class="subtitle">Plan and track your focused work.</p>
       </div>
-      <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Toggle dark mode">
-        Dark
-      </button>
+      <label class="color-picker" for="colorModeSelect" aria-label="Select color theme">
+        <span>Color</span>
+        <select id="colorModeSelect" name="colorModeSelect">
+          <option value="red">Red</option>
+          <option value="blue">Blue</option>
+          <option value="green">Green</option>
+        </select>
+      </label>
     </header>
 
     <section class="add-row" aria-label="Add task">

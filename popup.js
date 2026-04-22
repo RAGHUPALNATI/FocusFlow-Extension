@@ -1,6 +1,7 @@
 const STORAGE_KEY = "tasks";
 const THEME_KEY = "uiTheme";
 let uiTickIntervalId = null;
+let completionToastTimeoutId = null;
 let currentTasks = [];
 
 const elements = {
@@ -10,27 +11,28 @@ const elements = {
   totalCount: document.getElementById("totalCount"),
   completedCount: document.getElementById("completedCount"),
   clearCompletedBtn: document.getElementById("clearCompletedBtn"),
-  themeToggleBtn: document.getElementById("themeToggleBtn"),
+  colorModeSelect: document.getElementById("colorModeSelect"),
 };
 
-function applyTheme(theme) {
-  const nextTheme = theme === "dark" ? "dark" : "light";
-  document.documentElement.setAttribute("data-theme", nextTheme);
-  if (elements.themeToggleBtn) {
-    elements.themeToggleBtn.textContent = nextTheme === "dark" ? "☀" : "🌙";
-    elements.themeToggleBtn.setAttribute("aria-label", "Toggle dark and light theme");
-    elements.themeToggleBtn.setAttribute("title", "Click to switch theme");
+function normalizeColorMode(mode) {
+  return ["red", "blue", "green"].includes(mode) ? mode : "blue";
+}
+
+function applyTheme(mode) {
+  const nextMode = normalizeColorMode(mode);
+  document.documentElement.setAttribute("data-theme", nextMode);
+  if (elements.colorModeSelect) {
+    elements.colorModeSelect.value = nextMode;
   }
 }
 
 async function initTheme() {
   const result = await chrome.storage.local.get(THEME_KEY);
-  applyTheme(result[THEME_KEY] || "light");
+  applyTheme(result[THEME_KEY] || "blue");
 }
 
-async function toggleTheme() {
-  const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-  const next = current === "dark" ? "light" : "dark";
+async function setTheme(mode) {
+  const next = normalizeColorMode(mode);
   applyTheme(next);
   await chrome.storage.local.set({ [THEME_KEY]: next });
 }
@@ -191,6 +193,30 @@ function updateLiveTimersInDom() {
   });
 }
 
+function showCompletionToast() {
+  let toast = document.getElementById("completionToast");
+
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "completionToast";
+    toast.className = "completion-toast";
+    toast.setAttribute("aria-live", "polite");
+    toast.textContent = "😎 Task completed";
+    document.body.appendChild(toast);
+  }
+
+  toast.classList.add("show");
+
+  if (completionToastTimeoutId !== null) {
+    clearTimeout(completionToastTimeoutId);
+  }
+
+  completionToastTimeoutId = setTimeout(() => {
+    toast.classList.remove("show");
+    completionToastTimeoutId = null;
+  }, 2000);
+}
+
 function startUiTick() {
   if (uiTickIntervalId !== null) {
     return;
@@ -240,9 +266,14 @@ function bindTaskEvents(card, taskId) {
 
   completeCheckbox.addEventListener("change", async (event) => {
     const checked = event.target.checked;
+    let shouldCelebrate = false;
     await updateTaskById(taskId, (task) => {
+      shouldCelebrate = !task.completed && checked;
       task.completed = checked;
     });
+    if (shouldCelebrate) {
+      showCompletionToast();
+    }
   });
 
   startBtn.addEventListener("click", async () => {
@@ -321,8 +352,10 @@ function wireGlobalEvents() {
     }
   });
   elements.clearCompletedBtn.addEventListener("click", clearCompletedTasks);
-  if (elements.themeToggleBtn) {
-    elements.themeToggleBtn.addEventListener("click", toggleTheme);
+  if (elements.colorModeSelect) {
+    elements.colorModeSelect.addEventListener("change", async (event) => {
+      await setTheme(event.target.value);
+    });
   }
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -333,7 +366,7 @@ function wireGlobalEvents() {
       loadAndRender();
     }
     if (changes[THEME_KEY]) {
-      applyTheme(changes[THEME_KEY].newValue || "light");
+      applyTheme(changes[THEME_KEY].newValue || "blue");
     }
   });
 

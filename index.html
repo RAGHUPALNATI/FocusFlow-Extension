@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusFlow (Local Preview)</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>Today</h1>
+        <p class="subtitle">Plan and track your focused work.</p>
+      </div>
+      <label class="color-picker" for="colorModeSelect" aria-label="Select color theme">
+        <span>Color</span>
+        <select id="colorModeSelect" name="colorModeSelect">
+          <option value="red">Red</option>
+          <option value="blue">Blue</option>
+          <option value="green">Green</option>
+        </select>
+      </label>
+    </header>
+
+    <section class="add-row" aria-label="Add task">
+      <input type="text" id="taskInput" placeholder="Add a task" autocomplete="off">
+      <button id="addTaskBtn" type="button">Add</button>
+    </section>
+
+    <section class="summary" aria-label="Summary">
+      <span>Total: <strong id="totalCount">0</strong></span>
+      <span>Completed: <strong id="completedCount">0</strong></span>
+    </section>
+
+    <section id="tasksContainer" class="tasks-container" aria-label="Tasks"></section>
+
+    <footer>
+      <button id="clearCompletedBtn" type="button">Clear Completed</button>
+    </footer>
+  </div>
+
+  <script>
+    // Local browser preview shim for chrome.storage APIs used by popup.js.
+    (function setupChromeStorageShim() {
+      if (window.chrome && window.chrome.storage && window.chrome.storage.local) {
+        return;
+      }
+
+      const STORAGE_PREFIX = "focusflow_local_preview::";
+      const listeners = [];
+
+      function clone(value) {
+        return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+      }
+
+      function emitChange(changes, areaName) {
+        listeners.forEach((listener) => {
+          try {
+            listener(changes, areaName);
+          } catch (_err) {
+            // Ignore listener errors so one bad handler does not break others.
+          }
+        });
+      }
+
+      async function get(keys) {
+        if (keys === null || keys === undefined) {
+          return {};
+        }
+
+        if (typeof keys === "string") {
+          const raw = localStorage.getItem(STORAGE_PREFIX + keys);
+          return { [keys]: raw === null ? undefined : JSON.parse(raw) };
+        }
+
+        if (Array.isArray(keys)) {
+          const out = {};
+          keys.forEach((key) => {
+            const raw = localStorage.getItem(STORAGE_PREFIX + key);
+            out[key] = raw === null ? undefined : JSON.parse(raw);
+          });
+          return out;
+        }
+
+        if (typeof keys === "object") {
+          const out = {};
+          Object.keys(keys).forEach((key) => {
+            const raw = localStorage.getItem(STORAGE_PREFIX + key);
+            out[key] = raw === null ? keys[key] : JSON.parse(raw);
+          });
+          return out;
+        }
+
+        return {};
+      }
+
+      async function set(items) {
+        const changes = {};
+
+        Object.keys(items).forEach((key) => {
+          const storageKey = STORAGE_PREFIX + key;
+          const oldRaw = localStorage.getItem(storageKey);
+          const oldValue = oldRaw === null ? undefined : JSON.parse(oldRaw);
+          const newValue = clone(items[key]);
+          localStorage.setItem(storageKey, JSON.stringify(newValue));
+          changes[key] = { oldValue, newValue };
+        });
+
+        emitChange(changes, "local");
+      }
+
+      window.chrome = {
+        ...(window.chrome || {}),
+        storage: {
+          local: { get, set },
+          onChanged: {
+            addListener(fn) {
+              if (typeof fn === "function") {
+                listeners.push(fn);
+              }
+            },
+          },
+        },
+      };
+    })();
+  </script>
+
+  <script src="popup.js"></script>
+</body>
+</html>
